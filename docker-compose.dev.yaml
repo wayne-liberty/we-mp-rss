@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  we-mp-rss-dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: we-mp-rss-dev
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      # 使用 SQLite（简化本地开发）
+      - DB=sqlite:///data/db.db
+      - USERNAME=admin
+      - PASSWORD=admin@123
+      - TZ=Asia/Shanghai
+      - DEBUG=True
+      # Playwright 配置
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - PYTHONUNBUFFERED=1
+      # 开发环境配置
+      - AUTO_RELOAD=False
+      - ENABLE_JOB=True
+    volumes:
+      # 挂载本地代码（实时同步代码变更）
+      - ./:/app
+      # 数据持久化
+      - ./data:/app/data
+      # Python 缓存（加速启动）
+      - dev-pycache:/app/__pycache__
+    networks:
+      - we-mp-rss-dev-net
+    # DNS 优化
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+      - 223.5.5.5
+    # 健康检查
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -f http://localhost:8001/api/v1/wx/sys/info || exit 1",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  dev-pycache:
+    driver: local
+
+networks:
+  we-mp-rss-dev-net:
+    driver: bridge
