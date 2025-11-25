@@ -1,10 +1,48 @@
-data/
-web_ui/
-Dockerfile/
-scripts/
+# 数据目录
+data/db.db
+data/cache/
+data/files/
+data/pdf/
+data/markdown/
+data/*.lic
+
+# 前端构建产物
+web_ui/node_modules/
+web_ui/dist/
+web_ui/.cache/
+
+# Docker 相关
+Dockerfile*
 compose/
+docker-compose*.yml
+docker-compose*.yaml
+
+# 脚本和文档
+scripts/
 fonts/
+docs/
+
+# IDE 和版本控制
 .vscode/
 .github/
-_pycache_/
-db.db
+.git/
+.gitignore
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+*.egg-info/
+
+# 日志和临时文件
+*.log
+*.tmp
+*.csv
+*.backup
+.DS_Store
+
+# 环境文件
+.env
+.env.*

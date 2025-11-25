@@ -58,18 +58,58 @@ async def reverse_proxy(request: Request, path: str):
     
     target_url = path
     
-    client = httpx.AsyncClient()
-    request_data = await request.body()
-    headers = dict(request.headers)
-    headers.pop("host", host)
-    headers.pop("referer", None)
-    print(headers)
-    resp = await client.request(
-        method=request.method,
-        url=target_url,
-        # headers=headers,
-        content=request_data
+    # 配置超时和重试，适应 Docker 网络环境
+    timeout = httpx.Timeout(
+        connect=30.0,  # 连接超时 30秒（Docker 环境可能较慢）
+        read=60.0,     # 读取超时 60秒
+        write=30.0,    # 写入超时 30秒
+        pool=10.0      # 连接池超时 10秒
     )
+    
+    client = httpx.AsyncClient(
+        timeout=timeout,
+        follow_redirects=True,  # 自动跟随重定向
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=20)
+    )
+    
+    try:
+        request_data = await request.body()
+        headers = dict(request.headers)
+        headers.pop("host", host)
+        headers.pop("referer", None)
+        print(headers)
+        resp = await client.request(
+            method=request.method,
+            url=target_url,
+            # headers=headers,
+            content=request_data
+        )
+    except httpx.ConnectTimeout:
+        # 连接超时时返回占位图片或错误信息
+        return Response(
+            content=b"",
+            status_code=504,
+            headers={"X-Error": "Connect Timeout"},
+            media_type="image/png"
+        )
+    except httpx.ReadTimeout:
+        # 读取超时
+        return Response(
+            content=b"",
+            status_code=504,
+            headers={"X-Error": "Read Timeout"},
+            media_type="image/png"
+        )
+    except Exception as e:
+        print(f"请求失败: {str(e)}")
+        return Response(
+            content=b"",
+            status_code=500,
+            headers={"X-Error": str(e)},
+            media_type="image/png"
+        )
+    finally:
+        await client.aclose()  # 确保关闭客户端
     
     content = resp.content
     status_code = resp.status_code
